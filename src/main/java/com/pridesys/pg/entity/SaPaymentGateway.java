@@ -66,4 +66,6 @@ public class SaPaymentGateway {
 	@Column(updatable = false)
 	public Long COMPANY_NO;
 
+	@Column
+	public String MIDDLEWARE_STATUS;
 }

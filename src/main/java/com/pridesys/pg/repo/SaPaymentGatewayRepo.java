@@ -11,4 +11,5 @@ import com.pridesys.pg.entity.SaPaymentGateway;
 public interface SaPaymentGatewayRepo extends JpaRepository<SaPaymentGateway, Long> {
 	@Query(value = "SELECT * FROM SA_PAYMENT_GATEWAY WHERE TRAN_ID = :TRAN_ID", nativeQuery = true)
 	public Optional<SaPaymentGateway> getExistingPayment(@Param("TRAN_ID") String tranId);
+
 }

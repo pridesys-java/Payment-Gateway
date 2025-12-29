@@ -1,17 +1,15 @@
 package com.pridesys.pg.controller;
 
 import java.time.LocalDateTime;
-import java.util.Map;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.pridesys.pg.entity.SaPaymentGateway;
+import org.springframework.web.servlet.view.RedirectView;
+import com.pridesys.pg.entity.GgTemplorary;
+import com.pridesys.pg.repo.PgTempRepo;
 import com.pridesys.pg.service.PaymentGatewayService;
-
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -20,37 +18,49 @@ import lombok.RequiredArgsConstructor;
 public class PaymentGatewayController {
 
 	private final PaymentGatewayService service;
+	private final PgTempRepo tempRepo;
+	private static String APP_REDIRECT_URL = "http://192.168.111.68:9999/pridebook/#/sl/forms/sl_1110";
 
-	@GetMapping("/success")
-	public String success(@RequestParam("val_id") String valId) {
-		String status = service.validatePayment(valId);
-		return "Payment status: " + status;
+	@PostMapping("/success")
+	public RedirectView paymentSuccess(HttpServletRequest request) {
+		String valId = request.getParameter("val_id");
+		try {
+			service.validatePayment(valId);
+			return new RedirectView(APP_REDIRECT_URL);
+		} catch (Exception e) {
+			return new RedirectView(APP_REDIRECT_URL);
+		}
+
 	}
 
 	@GetMapping("/fail")
-	public String fail(@RequestParam("tran_id") String tranId) {
-		String status = service.saveFailStatus(tranId);
-		return "Payment Failed";
+	public RedirectView fail(HttpServletRequest request) {
+		String tranId = request.getParameter("tran_id");
+		service.saveFailStatus(tranId);
+		return new RedirectView(APP_REDIRECT_URL);
 	}
 
 	@GetMapping("/cancel")
-	public String cancel(@RequestParam("tran_id") String tranId) {
-		String status = service.saveCancelStatus(tranId);
-		return "Payment Cancelled";
+	public RedirectView cancel(HttpServletRequest request) {
+		String tranId = request.getParameter("tran_id");
+		service.saveCancelStatus(tranId);
+		return new RedirectView(APP_REDIRECT_URL);
 	}
 
 	@PostMapping("/ipn")
-	public String ipn(@RequestParam Map<String, String> params) {
+	public String ipn(HttpServletRequest request) {
+		String valId = request.getParameter("val_id");
 
-		String valId = params.get("val_id");
-		if (valId == null)
-			return "NO VAL_ID";
-
+		GgTemplorary temp = new GgTemplorary();
+		temp.MIDDLEWARE_STATUS = "Controller ipn hits with tranId=";
+		temp.SS_CREATED_ON = LocalDateTime.now().toString();
+		tempRepo.save(temp);
+		
 		String status = service.validatePayment(valId);
 
 		return "IPN Received, status: " + status;
 	}
-	
+
 	@GetMapping("/")
 	public String home() {
 		return "Success Pridesys Payment Gateway App!";
